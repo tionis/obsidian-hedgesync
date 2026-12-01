@@ -31,3 +31,10 @@ test("a note named like an action is still a note", () => {
 test("a malformed escape is an invalid link, not a crash", () => {
 	assert.throws(() => at("https://md.example.com/%E0%A4"), (e) => e instanceof HedgeDocReferenceError && e.code === "invalid-link-value");
 });
+
+test("server URLs other than http(s) are rejected", () => {
+	for (const server of ["ftp://md.example", "file:///x", "mailto:x"]) {
+		assert.throws(() => resolveReferenceValue("abc", server), /http:\/\/ or https:\/\//);
+		assert.throws(() => resolveReferenceValue({serverUrl: server, noteId: "abc"}, ""), /http:\/\/ or https:\/\//);
+	}
+});

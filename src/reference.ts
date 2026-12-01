@@ -141,6 +141,13 @@ function normalizeServerUrl(serverUrl: string): string {
 		);
 	}
 
+	if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+		throw new HedgeDocReferenceError(
+			"invalid-link-value",
+			`HedgeDoc server URLs must start with http:// or https://: ${trimmedValue}`,
+		);
+	}
+
 	const normalizedPath = parsedUrl.pathname.replace(/\/+$/, "");
 	return `${parsedUrl.origin}${normalizedPath === "/" ? "" : normalizedPath}`;
 }
