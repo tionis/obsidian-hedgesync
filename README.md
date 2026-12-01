@@ -61,6 +61,8 @@ hedgedoc: https://md.example.com/my-note-id
 ---
 ```
 
+Any link to the note works, including its published page (`/s/...`), its slide view (`/p/...`) and action links such as `/my-note-id/publish`.
+
 A bare note ID uses the default server:
 
 ```yaml
