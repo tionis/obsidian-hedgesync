@@ -64,7 +64,8 @@ const NOTE_ACTIONS = new Set(["publish", "slide", "download", "info", "revision"
  * `s`/`p` prefix of published and slide links (`/s/{id}`); query and
  * fragment are ignored. Same rules as the hedgesync CLI.
  */
-function parseReferenceUrl(rawUrl: string): HedgeDocReference {
+/** The note a HedgeDoc URL points to (editor, published, slide or action links). */
+export function parseReferenceUrl(rawUrl: string): HedgeDocReference {
 	let parsedUrl: URL;
 
 	try {

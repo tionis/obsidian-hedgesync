@@ -169,7 +169,19 @@ npm install
 npm run dev     # watch build
 npm run build   # production build
 npm run lint    # Obsidian plugin rules
-npm test        # unit tests
+npm test        # unit tests, and the HedgeDoc adapter against hedgesync's test server (needs ../hedgesync and Bun)
+```
+
+The HedgeDoc protocol, operational transformation and HTTP API come from
+hedgesync's Rust core, compiled to WebAssembly and committed in
+`vendor/hedgesync-wasm` (its `REVISION` file names the hedgesync commit);
+`src/hedgedoc/` adapts it to the plugin and owns the websocket and HTTP
+transport. The build embeds the WebAssembly in `main.js`. To update it from a
+hedgesync checkout (needs Rust with the `wasm32-unknown-unknown` target and
+`wasm-bindgen-cli`):
+
+```bash
+HEDGESYNC=../hedgesync scripts/vendor-wasm.sh
 ```
 
 Manual test install path: `<Vault>/.obsidian/plugins/hedgesync/`.

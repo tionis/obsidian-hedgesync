@@ -1,6 +1,7 @@
 import {strict as assert} from "node:assert";
 import {test} from "node:test";
-import {diffToOperation, type HedgeDocClient, TextOperation} from "hedgesync/obsidian";
+import type {HedgeDocClient} from "../src/hedgedoc/client";
+import {diffToOperation, TextOperation} from "../src/hedgedoc/operation";
 import type {EditorChange} from "../src/live/operations";
 import {type EditorPort, type LiveHost, LiveSession} from "../src/live/session";
 import {applyChanges} from "./operations.test";
@@ -15,7 +16,6 @@ class FakeClient {
 	document = "";
 	ready = false;
 	editable = true;
-	socket = {id: "me"};
 	users: Array<{id: string; name: string; color?: string; cursor?: {line: number; ch: number} | null}> = [{id: "me", name: "Me"}, {id: "other", name: "Ada"}];
 	sent: string[] = [];
 	private handlers = new Map<string, Set<(...args: unknown[]) => void>>();
@@ -49,7 +49,7 @@ class FakeClient {
 		return this.editable;
 	}
 	getOnlineUsers() {
-		return this.users;
+		return this.users.map((user) => ({cursor: null, ...user, self: user.id === "me"}));
 	}
 	applyOperation(operation: TextOperation) {
 		if (!this.ready) throw new Error("not ready");

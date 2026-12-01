@@ -4,7 +4,8 @@
  */
 
 import {Menu, normalizePath, Notice, TAbstractFile, TFile} from "obsidian";
-import {buildNoteUrl, parseNoteUrl} from "hedgesync/obsidian";
+import {buildNoteUrl} from "./hedgedoc/cookie";
+import {parseReferenceUrl} from "./reference";
 import type {LinkedNote} from "./browse/catalog";
 import {HedgeDocReferenceError, resolveHedgeDocReference, resolveReferenceValue} from "./frontmatter";
 import type {HedgeDocService} from "./hedgedoc-service";
@@ -408,8 +409,7 @@ export class SyncManager {
 		const trimmed = input.trim();
 		if (trimmed.length === 0) throw new Error("Enter a hedgedoc URL or note ID.");
 		if (/^https?:\/\//i.test(trimmed)) {
-			const parsed = parseNoteUrl(trimmed);
-			return {serverUrl: parsed.serverUrl, noteId: parsed.noteId, url: buildNoteUrl(parsed.serverUrl, parsed.noteId)};
+			return parseReferenceUrl(trimmed);
 		}
 		const serverUrl = this.plugin.settings.defaultServerUrl.replace(/\/+$/, "");
 		if (serverUrl.length === 0) throw new Error("Set a default hedgedoc server URL to import by note ID.");

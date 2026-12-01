@@ -16,8 +16,9 @@
  * Free of Obsidian imports; the plugin supplies a LiveHost.
  */
 
-import type {CursorPosition, HedgeDocClient, TextOperation, UserInfo} from "hedgesync/obsidian";
-import {cursorFromIndex, diffToOperation} from "hedgesync/obsidian";
+import type {HedgeDocClient, UserInfo} from "../hedgedoc/client";
+import {type CursorPosition, cursorFromIndex} from "../hedgedoc/cursor";
+import {diffToOperation, type TextOperation} from "../hedgedoc/operation";
 import {mergeMarkdownContent, splitMarkdownContent} from "../markdown";
 import type {HedgeDocReference} from "../types";
 import {changesFromOperation, type EditorChange, mergeDivergent, operationFromChanges} from "./operations";
@@ -151,8 +152,7 @@ export class LiveSession {
 	}
 
 	status(): LiveStatus {
-		const selfId = this.client.socket?.id;
-		const others = this.state === "stopped" ? [] : this.client.getOnlineUsers().filter((user) => user.id !== selfId);
+		const others = this.state === "stopped" ? [] : this.client.getOnlineUsers().filter((user) => !user.self);
 		return {state: this.state, others};
 	}
 
@@ -172,10 +172,9 @@ export class LiveSession {
 	 */
 	remoteCursors(): RemoteCursor[] {
 		if (this.state !== "live" && this.state !== "read-only") return [];
-		const selfId = this.client.socket?.id;
 		const cursors: RemoteCursor[] = [];
 		for (const user of this.client.getOnlineUsers()) {
-			if (user.id === selfId || user.cursor === null || user.cursor === undefined) continue;
+			if (user.self || user.cursor === null) continue;
 			cursors.push({id: user.id, name: user.name ?? "Guest", color: user.color ?? null, cursor: user.cursor});
 		}
 		return cursors;

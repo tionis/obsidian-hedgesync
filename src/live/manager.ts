@@ -8,7 +8,7 @@ import {EditorView, type ViewUpdate} from "@codemirror/view";
 import {editorInfoField, MarkdownView, type TAbstractFile, TFile, type WorkspaceLeaf} from "obsidian";
 import type {HedgeDocService} from "../hedgedoc-service";
 import type {HedgeDocReference} from "../types";
-import {indexFromCursor} from "hedgesync/obsidian";
+import {indexFromCursor} from "../hedgedoc/cursor";
 import {splitMarkdownContent} from "../markdown";
 import {type CursorMark, remoteCursorExtension, setRemoteCursors} from "./cursors";
 import type {EditorChange} from "./operations";
