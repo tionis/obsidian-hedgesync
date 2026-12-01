@@ -94,8 +94,24 @@ export class TextOperation {
 		return this.ops;
 	}
 
+	/** Apply to `text` (done here, not in the core: no copying of the text). */
 	apply(text: string): string {
-		return call(() => core().apply(JSON.stringify(this.ops), text));
+		if (text.length !== this.baseLength) {
+			throw new Error(`The operation's base length ${this.baseLength} does not match the text's length ${text.length}`);
+		}
+		const parts: string[] = [];
+		let position = 0;
+		for (const op of this.ops) {
+			if (TextOperation.isRetain(op)) {
+				parts.push(text.slice(position, position + op));
+				position += op;
+			} else if (TextOperation.isInsert(op)) {
+				parts.push(op);
+			} else {
+				position -= op;
+			}
+		}
+		return parts.join("");
 	}
 
 	compose(other: TextOperation): TextOperation {

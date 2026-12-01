@@ -88,6 +88,31 @@ test("edits travel between clients as operations", {skip}, async () => {
 	assert.equal(await new HedgeDocApi(url, undefined, request).download("note"), "hello brave new world");
 });
 
+/** The client's copy of the document matches the core's. */
+function coreText(c: HedgeDocClient): string {
+	return (c as unknown as {session: {text(): string}}).session.text();
+}
+
+test("concurrent edits converge, and the client's copy matches the core", {skip}, async () => {
+	const url = await startServer({note: "aa\nbb\ncc\n"});
+	const a = client(url, "note");
+	const b = client(url, "note");
+	await a.connect();
+	await b.connect();
+	for (let round = 0; round < 20; round++) {
+		// Both sides type at once, without waiting for each other.
+		a.applyOperation(new TextOperation().retain(1).insert(`a${round}`).retain(a.getDocument().length - 1));
+		b.updateContent(b.getDocument().replace("bb", `b${round}b`).replace(/b\d+b/, `b${round}b`) + "😀");
+		assert.equal(a.getDocument(), coreText(a));
+		assert.equal(b.getDocument(), coreText(b));
+	}
+	await a.flush();
+	await b.flush();
+	await until("both converge", () => a.getDocument() === b.getDocument() && a.getDocument() === coreText(b));
+	assert.equal(a.getDocument(), coreText(a));
+	assert.equal(await new HedgeDocApi(url, undefined, request).download("note"), a.getDocument());
+});
+
 test("cursors and users", {skip}, async () => {
 	const url = await startServer({note: "one\ntwo"});
 	const a = client(url, "note");

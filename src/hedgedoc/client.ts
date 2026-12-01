@@ -84,6 +84,13 @@ export class HedgeDocClient {
 	private readonly listeners = new Map<string, Set<Listener>>();
 	private readonly coreListeners = new Set<(event: CoreEvent) => void>();
 	private everReady = false;
+	/**
+	 * The document, kept here so reading it doesn't copy it out of the core:
+	 * local and remote operations are applied to it as they happen, and it
+	 * is read from the core only when the core replaces the document
+	 * (loading, reconnecting).
+	 */
+	private text = "";
 	private closedByUs = false;
 
 	constructor(private readonly options: ClientOptions) {
@@ -125,17 +132,21 @@ export class HedgeDocClient {
 	// ---- Document ----
 
 	getDocument(): string {
-		return this.session.text();
+		return this.text;
 	}
 
 	/** Replace the document with `text` by a minimal edit. */
 	updateContent(text: string): void {
+		if (text === this.text) return;
 		this.act(() => this.session.setText(text, now()));
+		this.text = text;
 	}
 
 	/** Apply a local edit, which must fit the current document. */
 	applyOperation(operation: TextOperation): void {
+		const next = operation.apply(this.text);
 		this.act(() => this.session.submit(JSON.stringify(operation.ops), now()));
+		this.text = next;
 	}
 
 	canEdit(): boolean {
@@ -201,7 +212,19 @@ export class HedgeDocClient {
 		}
 	}
 
-	private dispatch(event: CoreEvent): void {
+	/**
+	 * `included`: the copy of the document already contains this event's
+	 * change (it was read from the core after the event happened).
+	 */
+	private dispatch(event: CoreEvent, included: boolean): void {
+		// Keep the copy of the document current before anyone sees the event.
+		let operation: TextOperation | undefined;
+		if (event.type === "ready" || event.type === "resynced") {
+			this.text = this.session.text();
+		} else if (event.type === "remote") {
+			operation = TextOperation.fromJSON(event.operation);
+			if (!included) this.text = operation.apply(this.text);
+		}
 		for (const listener of [...this.coreListeners]) listener(event);
 		switch (event.type) {
 			case "ready":
@@ -209,7 +232,7 @@ export class HedgeDocClient {
 				this.emit("ready");
 				break;
 			case "remote":
-				this.emit("change", {type: "remote", operation: TextOperation.fromJSON(event.operation), clientId: event.clientId});
+				this.emit("change", {type: "remote", operation, clientId: event.clientId});
 				break;
 			case "resynced":
 				this.emit("document");
@@ -288,7 +311,13 @@ export class HedgeDocClient {
 				this.pump();
 			}, Math.max(0, deadline - now()));
 		}
-		for (const event of events) this.dispatch(event);
+		// Reading the document at a load or resync gives the text after the
+		// whole batch, so remote edits after the last of them are in it.
+		let lastRead = -1;
+		events.forEach((e, i) => {
+			if (e.type === "ready" || e.type === "resynced") lastRead = i;
+		});
+		events.forEach((event, i) => this.dispatch(event, lastRead >= 0 && i > lastRead));
 	}
 
 	private openSocket(): void {
