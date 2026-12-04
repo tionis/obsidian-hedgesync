@@ -115,6 +115,11 @@ export class HedgeDocApi {
 		return entries.map((e) => ({id: e.id, text: e.title, time: e.time, tags: e.tags, pinned: e.pinned}));
 	}
 
+	/** The server's heading-id style and upload settings, from /config. */
+	conventions(): Promise<{headerStyle: string; uploads: boolean; uploadTypes: string[]}> {
+		return this.run({call: "conventions"});
+	}
+
 	setHistoryPinned(noteId: string, pinned: boolean): Promise<void> {
 		return this.run({call: "setHistoryPinned", noteId, pinned});
 	}

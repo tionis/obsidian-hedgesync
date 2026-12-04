@@ -5,6 +5,7 @@ import {diffToOperation, TextOperation} from "../src/hedgedoc/operation";
 import type {EditorChange} from "../src/live/operations";
 import {type EditorPort, type LiveHost, LiveSession} from "../src/live/session";
 import {applyChanges} from "./operations.test";
+import {LinkTranslator, NoteTranslation} from "../src/links/translator";
 
 (globalThis as {window?: unknown}).window ??= globalThis;
 
@@ -115,7 +116,7 @@ class FakeEditor implements EditorPort {
 	}
 }
 
-function setup(options: {local: string; remote: string; editor?: boolean}) {
+function setup(options: {local: string; remote: string; editor?: boolean; translation?: NoteTranslation}) {
 	const client = new FakeClient(options.remote);
 	let file = FM + options.local;
 	const notices: string[] = [];
@@ -130,7 +131,7 @@ function setup(options: {local: string; remote: string; editor?: boolean}) {
 		},
 		notify: (message) => notices.push(message),
 	};
-	session = new LiveSession("note.md", reference, client as unknown as HedgeDocClient, host);
+	session = new LiveSession("note.md", reference, client as unknown as HedgeDocClient, host, options.translation ?? null);
 	return {client, editor, session, notices, file: () => file, setFile: (text: string) => (file = text)};
 }
 
@@ -275,4 +276,28 @@ test("remote cursors exclude this connection and blurred users, and vanish offli
 	assert.deepEqual(session.remoteCursors(), []);
 	assert.ok(changes >= 4);
 	session.stop();
+});
+
+test("under link translation the editor holds vault links and HedgeDoc note URLs", async () => {
+	const vault = {
+		resolve: (_source: string, target: string) => (target === "Notes" ? "Notes.md" : null),
+		noteUrl: (path: string) => (path === "Notes.md" ? "https://md.example.com/notes" : null),
+		noteFor: (id: string) => (id === "notes" ? "Notes.md" : null),
+		headingTexts: () => "[]",
+		linkTarget: (_source: string, path: string) => path.replace(/\.md$/, ""),
+		style: () => "wikilink" as const,
+		uploadUrl: () => null,
+		uploadFile: () => null,
+	};
+	const translation = new NoteTranslation(new LinkTranslator(vault, "https://md.example.com", "keep-case"), () => "note.md", undefined);
+	const {client, editor, session} = setup({local: "a [[Notes]]\n", remote: "", translation});
+	await session.start(() => Promise.resolve("local"));
+	assert.equal(client.document, "a [Notes](https://md.example.com/notes)\n");
+	assert.equal(editor!.text, FM + "a [[Notes]]\n");
+
+	editor!.type(FM.length + 1, FM.length + 1, "!");
+	assert.equal(client.document, "a! [Notes](https://md.example.com/notes)\n");
+
+	client.remote("a! [Notes](https://md.example.com/notes)\nsee [it](https://md.example.com/notes)\n");
+	assert.equal(editor!.text, FM + "a! [[Notes]]\nsee [[Notes|it]]\n");
 });

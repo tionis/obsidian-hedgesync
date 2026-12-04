@@ -10,6 +10,8 @@ import type {LinkedNote} from "./browse/catalog";
 import {HedgeDocReferenceError, resolveHedgeDocReference, resolveReferenceValue} from "./frontmatter";
 import type {HedgeDocService} from "./hedgedoc-service";
 import type {LiveSyncManager} from "./live/manager";
+import type {LinkSupport} from "./links/support";
+import {pairTexts} from "./links/translator";
 import type ObsidianHedgeSyncPlugin from "./main";
 import {mergeMarkdownContent, splitMarkdownContent} from "./markdown";
 import type {HedgeDocReference, MarkdownParts} from "./types";
@@ -38,6 +40,7 @@ export class SyncManager {
 		private readonly plugin: ObsidianHedgeSyncPlugin,
 		private readonly service: HedgeDocService,
 		private readonly live: LiveSyncManager,
+		private readonly links: LinkSupport,
 	) {}
 
 	register(): void {
@@ -48,7 +51,9 @@ export class SyncManager {
 			const body = this.lastSynced.get(oldPath);
 			this.lastSynced.delete(oldPath);
 			if (body !== undefined) this.lastSynced.set(file.path, body);
+			this.links.rename(oldPath, file.path);
 		}));
+		this.plugin.registerEvent(this.plugin.app.vault.on("delete", (file) => this.links.forget(file.path)));
 	}
 
 	dispose(): void {
@@ -169,8 +174,26 @@ export class SyncManager {
 					cancelText: "Cancel",
 				})
 				: undefined;
-			const outcome = await this.service.push(context.reference, body, confirm);
-			if (outcome !== "cancelled") this.lastSynced.set(file.path, body);
+			// Under translation, HedgeDoc gets the body's HedgeDoc form (or, for an
+			// unchanged body, the form both sides last agreed on).
+			const translator = await this.links.translator(context.reference);
+			let remoteBody = body;
+			let pair: string | undefined;
+			if (translator !== null) {
+				const agreed = pairTexts(this.links.pair(file.path));
+				if (agreed !== null && agreed.local === body) {
+					remoteBody = agreed.remote;
+				} else {
+					const rendered = translator.render(file.path, body);
+					remoteBody = rendered.remote;
+					pair = rendered.pair;
+				}
+			}
+			const outcome = await this.service.push(context.reference, remoteBody, confirm);
+			if (outcome !== "cancelled") {
+				this.lastSynced.set(file.path, body);
+				if (pair !== undefined) this.links.setPair(file.path, pair);
+			}
 			if (source === "manual") {
 				new Notice(outcome === "changed" ? `Pushed "${file.basename}" to hedgedoc.`
 					: outcome === "unchanged" ? `"${file.basename}" is already in sync with hedgedoc.`
@@ -193,12 +216,19 @@ export class SyncManager {
 		try {
 			const context = given ?? await this.context(file);
 			// Bulk pulls read what the server saved; manual pulls the live document.
-			const remote = source === "bulk"
+			const remoteText = source === "bulk"
 				? await this.service.download(context.reference)
 				: await this.service.pull(context.reference);
+			// Under translation, HedgeDoc's text in vault terms.
+			const translator = await this.links.translator(context.reference);
+			const remote = translator === null ? remoteText : translator.pull(file.path, this.links.pair(file.path), remoteText);
+			const agree = () => {
+				if (translator !== null) this.links.setPair(file.path, translator.agree(file.path, remote, remoteText));
+			};
 
 			if (remote === context.parts.body) {
 				this.lastSynced.set(file.path, remote);
+				agree();
 				if (source === "manual") new Notice(`"${file.basename}" is already up to date.`);
 				return "unchanged";
 			}
@@ -219,6 +249,7 @@ export class SyncManager {
 				const parts = splitMarkdownContent(current);
 				return parts.body === remote ? current : mergeMarkdownContent(parts, remote);
 			});
+			agree();
 			if (source === "manual") new Notice(`Pulled "${file.basename}" from hedgedoc.`);
 			return "changed";
 		} catch (error) {
@@ -348,7 +379,10 @@ export class SyncManager {
 		}
 		try {
 			const body = splitMarkdownContent(await this.plugin.app.vault.read(file)).body;
-			const reference = await this.service.createNote(serverUrl, body);
+			const translator = await this.links.translator({serverUrl, noteId: "", url: serverUrl});
+			const rendered = translator?.render(file.path, body);
+			const reference = await this.service.createNote(serverUrl, rendered?.remote ?? body);
+			if (rendered !== undefined) this.links.setPair(file.path, rendered.pair);
 			await this.plugin.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
 				frontmatter[this.plugin.settings.frontmatterLinkProperty] = reference.url;
 			});
@@ -382,9 +416,12 @@ export class SyncManager {
 	async createLinkedNote(reference: HedgeDocReference, path: string, body: string): Promise<TFile> {
 		const target = this.availablePath(path);
 		const key = this.plugin.settings.frontmatterLinkProperty;
-		// The body must be exactly the remote text, or the note starts out of sync.
-		const file = await this.plugin.app.vault.create(target, `---\n${key}: ${JSON.stringify(reference.url)}\n---\n${body}`);
-		this.lastSynced.set(file.path, body);
+		// The body must be exactly the remote text (in vault terms), or the note starts out of sync.
+		const translator = await this.links.translator(reference);
+		const local = translator === null ? body : translator.pull(target, undefined, body);
+		const file = await this.plugin.app.vault.create(target, `---\n${key}: ${JSON.stringify(reference.url)}\n---\n${local}`);
+		this.lastSynced.set(file.path, local);
+		if (translator !== null) this.links.setPair(file.path, translator.agree(file.path, local, body));
 		return file;
 	}
 

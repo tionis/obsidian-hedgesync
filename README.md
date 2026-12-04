@@ -111,6 +111,17 @@ While live sync is on, the open editor and the HedgeDoc document stay identical:
 - **Read-only notes**: if you are not allowed to edit the note, remote changes still arrive, but local changes are not sent.
 - **Start automatically**: with this setting on, live sync starts when you open a linked note and stops when you close its last tab.
 
+## Links
+
+With **Translate links** on, links are translated between the vault and HedgeDoc, by the same rules as [Vulcan](https://github.com/tionis/vulcan)'s HedgeDoc routes (both use hedgesync's core), so a note synced by both gets the same HedgeDoc text from each:
+
+- A link to a vault note linked to a note on the same server (`[[Notes]]`, `[[Notes#Next steps|label]]` or a relative Markdown link) reaches HedgeDoc as a link to that note, with HedgeDoc's anchor for a heading.
+- A link to a heading of the note itself becomes a link to HedgeDoc's anchor.
+- A link HedgeDoc cannot follow (to a note without a HedgeDoc note on that server, to another file, or one that does not resolve) shows there as its text.
+- Links to linked notes added in HedgeDoc come back as vault links, in the vault's link format; text nobody changed in HedgeDoc comes back exactly as written.
+
+This applies to push, pull, creating and importing notes, and live sync. For each note the plugin keeps the texts both sides last agreed on in its `data.json`. Images are not uploaded or downloaded yet: an embedded file shows in HedgeDoc as its name. In live sync, other people's cursors can be a few characters off on lines with translated links.
+
 ## Browse notes on a server
 
 **Browse hedgedoc notes** lists the notes in your HedgeDoc history on a server: the notes you have opened there while logged in (HedgeDoc has no list of all notes you can access). It needs an account for that server.
@@ -153,6 +164,7 @@ Session cookies are kept in Obsidian's secret storage, not in the plugin's `data
 - **Auto push on save** and **Auto push delay**.
 - **Request timeout**.
 - **Live sync → Start automatically**.
+- **Links → Translate links** (see above).
 
 ## Privacy
 
