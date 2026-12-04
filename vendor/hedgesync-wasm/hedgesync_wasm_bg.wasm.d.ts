@@ -2,12 +2,16 @@
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
 export const __wbg_wasmsession_free: (a: number, b: number) => void;
+export const agree_links: (a: any, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
 export const apiRequest: (a: number, b: number) => [number, number, number, number];
 export const apiResult: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
 export const apply: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const compose: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const diff: (a: number, b: number, c: number, d: number) => [number, number];
+export const embedded_files: (a: any, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
 export const merge: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const pull_links: (a: any, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
+export const render_links: (a: any, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
 export const transform: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const wasmsession_canEdit: (a: number) => number;
 export const wasmsession_deleteNote: (a: number) => [number, number];
@@ -34,9 +38,9 @@ export const wasmsession_stop: (a: number) => void;
 export const wasmsession_submit: (a: number, b: number, c: number, d: number) => [number, number];
 export const wasmsession_text: (a: number) => [number, number];
 export const wasmsession_users: (a: number) => [number, number];
-export const __wbindgen_externrefs: WebAssembly.Table;
 export const __wbindgen_malloc: (a: number, b: number) => number;
 export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
 export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __wbindgen_externrefs: WebAssembly.Table;
 export const __externref_table_dealloc: (a: number) => void;
 export const __wbindgen_start: () => void;
