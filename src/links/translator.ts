@@ -15,12 +15,13 @@
  */
 
 import {call, core} from "../hedgedoc/core";
+import type {LinkHost} from "../../vendor/hedgesync-wasm/hedgesync_wasm.js";
 
 /**
  * What the core asks about the vault. Lookups answer null for "none".
  * Paths are vault paths.
  */
-export interface LinkVault {
+export interface LinkVault extends LinkHost {
 	/** The file a link target (as written, without heading) resolves to from `source`. */
 	resolve(source: string, target: string, wiki: boolean): string | null;
 	/** The URL of the HedgeDoc note on the translator's server a vault note is linked to. */

@@ -333,7 +333,7 @@ if (Symbol.dispose) WasmSession.prototype[Symbol.dispose] = WasmSession.prototyp
 /**
  * The pair of the host text `host_text` and HedgeDoc's `remote` agreed on
  * now (after a pull, a push or a merge), as a string to keep.
- * @param {any} host
+ * @param {LinkHost} host
  * @param {string} options
  * @param {string} path
  * @param {string} host_text
@@ -552,7 +552,7 @@ export function diff(a, b) {
 /**
  * The files other than notes that `body` embeds, as a JSON array of vault
  * paths (to upload before rendering).
- * @param {any} host
+ * @param {LinkHost} host
  * @param {string} options
  * @param {string} path
  * @param {string} body
@@ -635,7 +635,7 @@ export function merge(base, local, current) {
  * HedgeDoc's new text `remote` in host terms, from the pair both sides
  * last agreed on: untouched text comes back as the host wrote it, and only
  * changed text is unrendered.
- * @param {any} host
+ * @param {LinkHost} host
  * @param {string} options
  * @param {string} path
  * @param {string} pair
@@ -682,7 +682,7 @@ export function pull_links(host, options, path, pair, remote) {
  * The host body `body` of the note `path` as HedgeDoc should hold it:
  * `{"remote","pair","warnings"}`, where `pair` is to be kept (as the
  * string it is) for [`pull_links`] once HedgeDoc holds `remote`.
- * @param {any} host
+ * @param {LinkHost} host
  * @param {string} options
  * @param {string} path
  * @param {string} body

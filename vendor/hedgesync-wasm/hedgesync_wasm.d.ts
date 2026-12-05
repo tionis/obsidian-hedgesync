@@ -1,5 +1,18 @@
-/* tslint:disable */
-/* eslint-disable */
+
+/** The host's vault, as the link translation asks about it. Lookups answer null or undefined for "none". */
+export interface LinkHost {
+    resolve(source: string, target: string, wiki: boolean): string | null | undefined;
+    noteUrl(path: string): string | null | undefined;
+    noteFor(noteId: string): string | null | undefined;
+    /** A JSON array of the note's heading texts. */
+    headingTexts(path: string): string | null | undefined;
+    linkTarget(source: string, path: string): string;
+    style(): "wikilink" | "markdown";
+    uploadUrl(path: string): string | null | undefined;
+    uploadFile(source: string, url: string): string | null | undefined;
+}
+
+
 
 export class WasmSession {
     free(): void;
@@ -73,7 +86,7 @@ export class WasmSession {
  * The pair of the host text `host_text` and HedgeDoc's `remote` agreed on
  * now (after a pull, a push or a merge), as a string to keep.
  */
-export function agree_links(host: any, options: string, path: string, host_text: string, remote: string): string;
+export function agree_links(host: LinkHost, options: string, path: string, host_text: string, remote: string): string;
 
 /**
  * The request for an API call: `{"method","url","headers":{...},"body"?}`.
@@ -107,7 +120,7 @@ export function diff(a: string, b: string): string;
  * The files other than notes that `body` embeds, as a JSON array of vault
  * paths (to upload before rendering).
  */
-export function embedded_files(host: any, options: string, path: string, body: string): string;
+export function embedded_files(host: LinkHost, options: string, path: string, body: string): string;
 
 /**
  * The pure merge: `{"text","mergedOthers","operation"}`.
@@ -119,14 +132,14 @@ export function merge(base: string, local: string, current: string): string;
  * last agreed on: untouched text comes back as the host wrote it, and only
  * changed text is unrendered.
  */
-export function pull_links(host: any, options: string, path: string, pair: string, remote: string): string;
+export function pull_links(host: LinkHost, options: string, path: string, pair: string, remote: string): string;
 
 /**
  * The host body `body` of the note `path` as HedgeDoc should hold it:
  * `{"remote","pair","warnings"}`, where `pair` is to be kept (as the
  * string it is) for [`pull_links`] once HedgeDoc holds `remote`.
  */
-export function render_links(host: any, options: string, path: string, body: string): string;
+export function render_links(host: LinkHost, options: string, path: string, body: string): string;
 
 /**
  * `[a', b']` such that `apply(apply(s, a), b') == apply(apply(s, b), a')`;
@@ -139,16 +152,16 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_wasmsession_free: (a: number, b: number) => void;
-    readonly agree_links: (a: any, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
+    readonly agree_links: (a: unknown, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly apiRequest: (a: number, b: number) => [number, number, number, number];
     readonly apiResult: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly apply: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly compose: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly diff: (a: number, b: number, c: number, d: number) => [number, number];
-    readonly embedded_files: (a: any, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly embedded_files: (a: unknown, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly merge: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
-    readonly pull_links: (a: any, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
-    readonly render_links: (a: any, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly pull_links: (a: unknown, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
+    readonly render_links: (a: unknown, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly transform: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly wasmsession_canEdit: (a: number) => number;
     readonly wasmsession_deleteNote: (a: number) => [number, number];
